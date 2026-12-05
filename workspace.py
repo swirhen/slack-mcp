@@ -273,18 +273,6 @@ class Workspace:
             out['attachments'] = [attachment_summary(a) for a in m['attachments'] if attachment_summary(a)]
         if m.get('edited'):
             out['edited'] = True
-        if not concise:
-            # 機械で判定する側 (チャンネル監視スクリプトなど) のための構造化データ。本文中の @名前 の文字列で判定させない
-            author = users.get(m['user']) if m.get('user') else None
-            if 'user' in out and (m.get('bot_id') or (author or {}).get('is_bot') or (author or {}).get('is_app_user')):
-                out['user']['bot'] = True
-            if m.get('bot_id'):
-                out['bot_id'] = m['bot_id']
-            if m.get('username'):
-                out['username'] = m['username']  # bot が AI ごとの名前で投稿したときの表示名
-            mention_ids = list(dict.fromkeys(USER_ID_RE.findall(m.get('text') or '')))
-            if mention_ids:
-                out['mentions'] = mention_ids
         if not concise and ts:
             out['permalink'] = await self.permalink(channel, ts, thread_ts)
         return out
