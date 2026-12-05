@@ -117,6 +117,7 @@ async def run_tests():
             check('read channel: retried after 429', not fake_slack.state['ratelimit_once'])
             m0 = msgs[0]
             check('read channel: mention/channel/link rendered', m0['text'] == 'こんにちは @alice さん、#ops-alerts を見てください リンク (https://example.com)', m0['text'])
+            check('read channel: structured mentions', m0.get('mentions') == ['U0A1'] and 'bot' not in m0['user'], m0)
             check('read channel: thread info', m0['thread']['reply_count'] == 2 and m0['thread']['reply_users'] == ['alice'], m0)
             check('read channel: reactions with users', m0['reactions'][0]['users'] == ['alice', 'taro'], m0)
             check('read channel: files', m0['files'][0]['id'] == 'F0A1')
@@ -328,6 +329,8 @@ async def bot_tests():
 
             r = await call(session, 'slack_read_channel', account='team-a', channel_id='C0A2')
             check('bot: reads with user token, bot name shown', r['messages'][0]['bot']['name'] == 'Claude', r['messages'])
+            check('bot: bot_id and username for watchers', r['messages'][0].get('bot_id') == 'B0A'
+                  and r['messages'][0].get('username') == 'Claude', r['messages'][0])
 
     # 外から接続元のヘッダーを偽っても、URL のトークンの AI になる
     client = create_mcp_http_client(headers={'x-slack-mcp-client': 'claude'})
