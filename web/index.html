@@ -8,13 +8,13 @@
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #667085; --line: #e3e6eb;
-  --accent: #4a3aff; --accent-text: #ffffff; --danger: #c62828; --ok: #1b7f3b; --warn: #a05a00;
+  --accent: #4a3aff; --accent-text: #ffffff; --danger: #c62828; --ok: #17733a; --warn: #a05a00; --field-line: #7c8595;
   --chip: #eef0f4; --code: #f1f3f6; --shadow: 0 1px 2px rgba(16, 24, 40, .06);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #14161b; --panel: #1c1f26; --text: #e6e8ec; --muted: #9aa3b2; --line: #2c313b;
-    --accent: #8b80ff; --accent-text: #0f1015; --danger: #ff6b6b; --ok: #5bd28a; --warn: #f0b35a;
+    --accent: #8b80ff; --accent-text: #0f1015; --danger: #ff6b6b; --ok: #5bd28a; --warn: #f0b35a; --field-line: #6b7383;
     --chip: #262a33; --code: #232730; --shadow: none;
   }
 }
@@ -53,13 +53,14 @@ dialog h3 { margin: 0 0 12px; font-size: 16px; }
 label.field { display: block; margin-bottom: 12px; }
 label.field > span { display: block; font-weight: 600; margin-bottom: 4px; }
 label.field small { display: block; color: var(--muted); font-weight: normal; margin-top: 2px; }
-input[type=text], input[type=password], select, textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; }
+input[type=text], input[type=password], select, textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--field-line); border-radius: 7px; padding: 7px 9px; }
 textarea { min-height: 260px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
 .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
 .check input { margin-top: 4px; }
 .checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .msg { margin-top: 10px; white-space: pre-wrap; }
+.msg:empty { display: none; }
 .msg.error { color: var(--danger); } .msg.ok { color: var(--ok); }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100vw - 32px); }
 #toast.show { opacity: .95; }
@@ -67,6 +68,7 @@ textarea { min-height: 260px; font-family: ui-monospace, Menlo, Consolas, monosp
 .empty { color: var(--muted); padding: 8px 0; }
 ol.steps { padding-left: 20px; margin: 6px 0 12px; } ol.steps li { margin-bottom: 4px; }
 @media (max-width: 560px) { .kv { grid-template-columns: 1fr; } .kv > div:nth-child(odd) { margin-top: 6px; } }
+@media (max-width: 560px) { input[type=text], input[type=password], input[type=url], select, textarea { font-size: 16px; } }
 </style>
 </head>
 <body>
@@ -88,13 +90,14 @@ ol.steps { padding-left: 20px; margin: 6px 0 12px; } ol.steps li { margin-bottom
   </section>
 
   <section id="app-view" hidden>
-    <nav role="tablist">
-      <button role="tab" data-tab="clients" aria-selected="true">AI コネクタ</button>
-      <button role="tab" data-tab="accounts" aria-selected="false">Slack アカウント</button>
-      <button role="tab" data-tab="setup" aria-selected="false">Slack アプリの設定</button>
+    <div class="msg error" id="app-msg" role="alert"></div>
+    <nav role="tablist" aria-label="設定の種類">
+      <button role="tab" id="tab-clients" data-tab="clients" aria-controls="panel-clients" aria-selected="true" tabindex="0">AI コネクタ</button>
+      <button role="tab" id="tab-accounts" data-tab="accounts" aria-controls="panel-accounts" aria-selected="false" tabindex="-1">Slack アカウント</button>
+      <button role="tab" id="tab-setup" data-tab="setup" aria-controls="panel-setup" aria-selected="false" tabindex="-1">Slack アプリの設定</button>
     </nav>
 
-    <div data-panel="clients">
+    <div data-panel="clients" id="panel-clients" role="tabpanel" aria-labelledby="tab-clients">
       <div class="row" style="margin-bottom:12px">
         <p class="lead grow">AI ごとにコネクタの URL を発行します。URL をその AI (claude.ai のカスタムコネクタなど) に登録すると、投稿はここで決めた名前の bot として行われます。</p>
         <button class="primary" id="add-client">AI を追加</button>
@@ -102,7 +105,7 @@ ol.steps { padding-left: 20px; margin: 6px 0 12px; } ol.steps li { margin-bottom
       <div id="client-list"></div>
     </div>
 
-    <div data-panel="accounts" hidden>
+    <div data-panel="accounts" id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts" hidden>
       <div class="row" style="margin-bottom:12px">
         <p class="lead grow">Slack のワークスペースごとのトークンです。保存すると accounts/&lt;名前&gt;.toml を書きます。トークンは画面に表示しません。</p>
         <button class="primary" id="add-account">アカウントを追加</button>
@@ -110,7 +113,7 @@ ol.steps { padding-left: 20px; margin: 6px 0 12px; } ol.steps li { margin-bottom
       <div id="account-list"></div>
     </div>
 
-    <div data-panel="setup" hidden>
+    <div data-panel="setup" id="panel-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
       <div class="panel">
         <h2>Slack アプリの作り方</h2>
         <ol class="steps">
@@ -145,7 +148,7 @@ ol.steps { padding-left: 20px; margin: 6px 0 12px; } ol.steps li { margin-bottom
     <label class="check"><input type="checkbox" name="read_only"><span>読み取り専用にする<br><small class="muted">送信・リアクション・ファイルの共有などをすべて断ります。</small></span></label>
     <label class="check"><input type="checkbox" name="allow_as_user"><span>本人の名前で行う操作も許す<br><small class="muted">Canvas・List の作成と編集、チャンネルの作成は持ち主本人の名前で行われます。bot の AI では既定で断ります。</small></span></label>
     <div class="msg error" id="client-msg"></div>
-    <div class="dialog-actions"><button value="cancel" formnovalidate>やめる</button><button class="primary" id="client-save" value="default">保存</button></div>
+    <div class="dialog-actions"><button type="button" data-close>やめる</button><button class="primary" id="client-save" type="submit">保存</button></div>
   </form>
 </dialog>
 
@@ -163,7 +166,7 @@ ol.steps { padding-left: 20px; margin: 6px 0 12px; } ol.steps li { margin-bottom
     <label class="check"><input type="checkbox" name="read_only"><span>読み取り専用にする<br><small class="muted">どの AI からも送信・変更をさせません。</small></span></label>
     <div class="msg" id="account-msg"></div>
     <div class="dialog-actions"><button type="button" id="account-test">接続テスト</button><span class="grow"></span>
-      <button value="cancel" formnovalidate>やめる</button><button class="primary" id="account-save" value="default">保存</button></div>
+      <button type="button" data-close>やめる</button><button class="primary" id="account-save" type="submit">保存</button></div>
   </form>
 </dialog>
 
@@ -185,6 +188,9 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// 「やめる」は送信ボタンにしない。入力欄で Enter を押すと最初の送信ボタンが押されたことになり、入力が消えるため
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
 function toast(text) {
   const t = $('#toast'); t.textContent = text; t.classList.add('show');
   clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2200);
@@ -193,11 +199,13 @@ function toast(text) {
 async function api(method, path, body) {
   const opts = { method, credentials: 'same-origin', headers: {} };
   if (method !== 'GET') { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body || {}); }
-  const res = await fetch('api/' + path, opts);
+  let res;
+  try { res = await fetch('api/' + path, opts); }
+  catch (_) { throw new Error('サーバーにつながりません。接続を確かめて、再読み込みしてください'); }
   let data = {};
   try { data = await res.json(); } catch (_) { /* 本文なし */ }
-  if (res.status === 401 && path !== 'login') { showLogin(); throw new Error('ログインが必要です'); }
-  if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `エラー (HTTP ${res.status})`);
+  if (res.status === 401 && path !== 'login') { showLogin(); throw Object.assign(new Error('ログインが必要です'), { status: 401 }); }
+  if (!res.ok) throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : `サーバーがエラーを返しました (HTTP ${res.status})`), { status: res.status });
   return data;
 }
 
@@ -226,10 +234,22 @@ $('#login-form').addEventListener('submit', async (e) => {
 $('#logout').addEventListener('click', async () => { await api('POST', 'logout'); showLogin(); });
 
 // ---------------- タブ ----------------
-document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+const tabs = [...document.querySelectorAll('nav [role=tab]')];
+function selectTab(b, focus) {
+  for (const x of tabs) { const on = x === b; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; }
   document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== b.dataset.tab; });
-}));
+  if (focus) b.focus();
+}
+tabs.forEach((b) => b.addEventListener('click', () => selectTab(b)));
+// 矢印キー・Home・End でタブを移る (WAI-ARIA のタブの決まり)
+$('nav[role=tablist]').addEventListener('keydown', (e) => {
+  const i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  selectTab(tabs[(next + tabs.length) % tabs.length], true);
+});
 
 // ---------------- AI コネクタ ----------------
 async function loadClients() {
@@ -447,8 +467,16 @@ $('#copy-manifest').addEventListener('click', () => copy($('#manifest').value, '
 
 // ---------------- 起動 ----------------
 (async () => {
-  try { const s = await api('GET', 'session'); await showApp(s.username); }
-  catch (_) { showLogin(); }
+  let s;
+  try { s = await api('GET', 'session'); }
+  catch (err) {
+    showLogin();
+    // ログインが切れているときだけ黙ってログイン画面にする。それ以外 (サーバーの不調など) は理由を出す
+    if (err.status !== 401) $('#login-msg').textContent = `状態を確かめられませんでした: ${err.message}`;
+    return;
+  }
+  try { await showApp(s.username); }
+  catch (err) { if (err.status !== 401) $('#app-msg').textContent = `一覧を読み込めませんでした: ${err.message}。再読み込みしてください`; }
 })();
 </script>
 </body>
